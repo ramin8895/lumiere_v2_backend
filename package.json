@@ -7,8 +7,6 @@
     "start": "node dist/main.js",
     "start:dev": "nest start --watch",
     "test": "jest --runInBand",
-    "prisma:generate": "prisma generate",
-    "prisma:deploy": "prisma migrate deploy",
     "migrate": "node dist/db/migrate-cli.js",
     "demo": "tsc -p tsconfig.demo.json && ln -sfn ../migrations dist-demo/migrations && ln -sfn ../node_modules dist-demo/node_modules && node dist-demo/scripts/demo-seed.js"
   },
