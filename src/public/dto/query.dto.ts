@@ -1,5 +1,5 @@
 import { Transform, Type } from 'class-transformer';
-import { IsBoolean, IsIn, IsInt, IsOptional, IsString, Length, Max, Min } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, Length, Max, Min } from 'class-validator';
 
 export class ProductListQuery {
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(1000) page: number = 1;
@@ -20,4 +20,14 @@ export class PageQuery {
 
 export class SuggestQuery {
   @IsString() @Length(1, 100) q: string;
+}
+
+export class HistoryQuery {
+  @IsOptional() @Type(() => Number) @IsInt() @Min(7) @Max(365) days: number = 90;
+}
+
+export class CompareQuery {
+  /** "12,15,40" */
+  @Transform(({ value }) => String(value ?? '').split(',').map((x) => Number.parseInt(x, 10)).filter((n) => Number.isInteger(n) && n > 0).slice(0, 4))
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(4) @IsInt({ each: true }) ids: number[];
 }

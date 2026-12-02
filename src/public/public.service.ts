@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { CategoriesRepository } from '../catalog/categories.repository';
 import { CategoriesService } from '../catalog/categories.service';
+import { PriceHistoryRepository } from '../catalog/price-history.repository';
 import { PublicRepository, ProductSort } from './public.repository';
 
 const MIN_INDEXABLE_SPECS = 3;
@@ -11,6 +12,7 @@ export class PublicService {
     private readonly repo: PublicRepository,
     private readonly cats: CategoriesRepository,
     private readonly catsService: CategoriesService,
+    private readonly history: PriceHistoryRepository,
   ) {}
 
   categories() {
@@ -65,6 +67,7 @@ export class PublicService {
     if (row.status !== 'ACTIVE' || row.offer_count < 1) throw new NotFoundException();
     const offers = await this.repo.offers(id);
     const crumbs = row.category_id ? await this.catsService.breadcrumb(row.category_id) : [];
+    const similar = await this.repo.similar(row);
     return {
       id: row.id, slug: row.slug, title: row.title, brand: row.brand, barcode: row.barcode, shortDesc: row.short_desc,
       images: row.images, specs: row.specs, updatedAt: row.updated_at,
@@ -76,7 +79,43 @@ export class PublicService {
         variants: (o.variants as any[]).map((v) => ({ id: v.id, name: v.name, price: v.price ?? o.price, inStock: v.stock > 0 })),
         shop: { id: o.shop_id, slug: o.shop_slug, name: o.shop_name, logoUrl: o.logo_url, city: o.city, shippingHours: o.shipping_hours, freeShippingAbove: o.free_shipping_above, ratingAvg: o.rating_avg, ratingCount: o.rating_count },
       })),
+      similar,
       indexable: row.spec_count >= MIN_INDEXABLE_SPECS && row.images.length > 0,
+    };
+  }
+
+  /** daily lowest/highest price. `stats` is computed from the same window so the chart and the numbers always agree. */
+  async priceHistory(id: number, days: number) {
+    const exists = await this.repo.productRow(id);
+    if (!exists || exists.status !== 'ACTIVE') throw new NotFoundException();
+    const points = await this.history.series(id, days);
+    const mins = points.map((p) => p.price_min);
+    const first = mins[0];
+    const last = mins[mins.length - 1];
+    return {
+      days, points,
+      stats: points.length ? {
+        lowest: Math.min(...mins), highest: Math.max(...points.map((p) => p.price_max)),
+        average: Math.round(mins.reduce((a, b) => a + b, 0) / mins.length),
+        current: last, changePct: first ? Math.round(((last - first) / first) * 100) : 0, since: points[0].day,
+      } : null,
+    };
+  }
+
+  deals() { return this.history.deals(12); }
+  popular() { return this.repo.popular(12); }
+  stats() { return this.repo.stats(); }
+
+  /** 2-4 products side by side: specs are merged into one row set so the web page only has to render a table */
+  async compare(ids: number[]) {
+    const uniq = [...new Set(ids)].slice(0, 4);
+    const rows = await this.repo.cardsByIds(uniq);
+    const ordered = uniq.map((id) => rows.find((r: any) => r.id === id)).filter(Boolean) as any[];
+    const names: string[] = [];
+    for (const r of ordered) for (const s of r.specs as { name: string }[]) if (!names.includes(s.name)) names.push(s.name);
+    return {
+      products: ordered.map((r) => ({ id: r.id, slug: r.slug, title: r.title, brand: r.brand, image: r.image, offer_count: r.offer_count, price_min: r.price_min, price_max: r.price_max, in_stock: r.in_stock })),
+      specs: names.map((name) => ({ name, values: ordered.map((r) => (r.specs as { name: string; value: string }[]).find((s) => s.name === name)?.value ?? null) })),
     };
   }
 

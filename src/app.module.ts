@@ -4,6 +4,7 @@ import { CategoriesRepository } from './catalog/categories.repository';
 import { CategoriesService } from './catalog/categories.service';
 import { ListingsRepository } from './catalog/listings.repository';
 import { MappingRepository } from './catalog/mapping.repository';
+import { PriceHistoryRepository } from './catalog/price-history.repository';
 import { HmacGuard } from './common/hmac.guard';
 import { DbModule } from './db/db.module';
 import { EligibilityRepository } from './eligibility/eligibility.repository';
@@ -23,7 +24,7 @@ import { SyncService } from './sync/sync.service';
   controllers: [HealthController, PublicController, GoController, AdminController, SyncCompatController],
   providers: [
     HmacGuard, FeedClient, SyncService, ShopsRepository, ListingsRepository, CategoriesRepository, MappingRepository,
-    CategoriesService, EligibilityRepository, PublicRepository, PublicService, GoService,
+    CategoriesService, PriceHistoryRepository, EligibilityRepository, PublicRepository, PublicService, GoService,
   ],
 })
 export class AppModule {}
