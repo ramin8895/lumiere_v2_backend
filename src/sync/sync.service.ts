@@ -4,6 +4,8 @@ import { DbService } from '../db/db.service';
 import { EligibilityRepository } from '../eligibility/eligibility.repository';
 import { FeedClient } from '../feed/feed.client';
 import { ListingsRepository } from '../catalog/listings.repository';
+import { AlertsService } from '../accounts/alerts.service';
+import { PriceHistoryRepository } from '../catalog/price-history.repository';
 import { ShopRow, ShopsRepository } from '../shops/shops.repository';
 import { mapFeedProduct } from './feed-mapper';
 
@@ -35,6 +37,8 @@ export class SyncService implements OnApplicationBootstrap, OnModuleDestroy {
     private readonly shops: ShopsRepository,
     private readonly listings: ListingsRepository,
     private readonly eligibility: EligibilityRepository,
+    private readonly history: PriceHistoryRepository,
+    private readonly alerts: AlertsService,
   ) {}
 
   onApplicationBootstrap() {
@@ -74,6 +78,9 @@ export class SyncService implements OnApplicationBootstrap, OnModuleDestroy {
         const due = !shop.last_full_sync_at || Date.now() - shop.last_full_sync_at.getTime() > FULL_EVERY_MS;
         results.push(await this.syncShop(shop.id, { full: opts.full || due }));
       }
+      // a failed snapshot must never break syncing
+      await this.history.snapshot().catch((e) => this.logger.warn(`price snapshot failed: ${(e as Error).message}`));
+      await this.alerts.process().catch((e) => this.logger.warn(`price alerts failed: ${(e as Error).message}`));
     } catch (e) {
       this.logger.error(`syncAll failed: ${(e as Error).message}`);
     } finally {

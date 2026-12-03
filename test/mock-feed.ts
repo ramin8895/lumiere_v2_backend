@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from 'crypto';
+import { createHash, createHmac, timingSafeEqual } from 'crypto';
 import { createServer, IncomingMessage, Server, ServerResponse } from 'http';
 import { AddressInfo } from 'net';
 
@@ -19,6 +19,9 @@ export interface MockState {
   products: Record<string, any[]>; // by tenantId
   productRequests: { tenantId: string; since?: string; cursor?: string }[];
   failProducts: boolean;
+  /** messages received on the SMS relay (the OTP tests read the code from here) */
+  sms?: { to: string; text: string; code?: string }[];
+  failSms?: boolean;
 }
 
 export async function startMockFeed(state: MockState): Promise<{ server: Server; url: string }> {
@@ -26,6 +29,18 @@ export async function startMockFeed(state: MockState): Promise<{ server: Server;
     const send = (code: number, body: unknown) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(body)); };
     if (!valid(req)) return send(401, { message: 'bad signature' });
     const url = new URL(req.url!, 'http://x');
+    if (url.pathname === '/api/lumiere/sync/sms' && req.method === 'POST') {
+      let raw = '';
+      req.on('data', (c) => (raw += c));
+      req.on('end', () => {
+        // the signed path carries the body hash, like nexcart-api verifies it
+        if (createHash('sha256').update(raw).digest('hex') !== url.searchParams.get('h')) return send(401, { message: 'body hash mismatch' });
+        if (state.failSms) return send(502, { message: 'provider down' });
+        (state.sms ??= []).push(JSON.parse(raw));
+        send(200, { ok: true });
+      });
+      return;
+    }
     if (url.pathname === '/api/lumiere/sync/merchants') return send(200, { items: state.merchants });
     if (url.pathname === '/api/lumiere/sync/products') {
       if (state.failProducts) return send(500, { message: 'boom' });

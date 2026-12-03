@@ -115,7 +115,7 @@ export class PublicRepository {
     return this.db.query(
       `select l.id as listing_id, l.title, l.price, l.compare_at_price, l.available, l.stock, l.price_on_request, l.variants,
               s.id as shop_id, s.slug as shop_slug, s.name as shop_name, s.logo_url, s.city, s.shipping_hours, s.free_shipping_above,
-              s.rating_avg, s.rating_count
+              s.rating_avg, s.rating_count, s.user_rating_avg, s.user_rating_count
        from listing l join shop s on s.id = l.shop_id
        where l.catalog_product_id = $1 and l.product_ok and s.eligible
        order by l.available desc, l.price asc nulls last, l.id`, [catalogProductId]);
@@ -129,7 +129,7 @@ export class PublicRepository {
 
   async shopBySlug(slug: string) {
     return this.db.one<any>(
-      `select id, slug, name, logo_url, city, description, phone, show_phone, shipping_hours, free_shipping_above, rating_avg, rating_count, displayable_count
+      `select id, slug, name, logo_url, city, description, phone, show_phone, shipping_hours, free_shipping_above, rating_avg, rating_count, user_rating_avg, user_rating_count, displayable_count
        from shop where slug = $1 and eligible`, [slug]);
   }
 
@@ -150,5 +150,39 @@ export class PublicRepository {
   async sitemapProductCount() {
     return (await this.db.one<{ n: number }>(
       `select count(*)::int as n from catalog_product where status='ACTIVE' and offer_count>0 and jsonb_array_length(images)>0 and jsonb_array_length(specs)>=3`))!.n;
+  }
+
+  /** same category, nearest price first, same brand preferred */
+  similar(p: { id: number; category_id: number | null; brand: string | null; price_min: number | null }, limit = 8) {
+    if (!p.category_id) return Promise.resolve([]);
+    return this.db.query(
+      `select ${CARD} from catalog_product cp
+       where cp.status = 'ACTIVE' and cp.offer_count > 0 and cp.category_id = $1 and cp.id <> $2 and cp.in_stock
+         and jsonb_array_length(cp.images) > 0
+       order by (cp.brand is not distinct from $3) desc, abs(coalesce(cp.price_min, 0) - coalesce($4::bigint, 0)), cp.id desc limit $5`,
+      [p.category_id, p.id, p.brand, p.price_min, limit]);
+  }
+
+  /** the "from the shops' own data" numbers on the home and about pages */
+  async stats() {
+    return this.db.one<{ products: number; shops: number; categories: number }>(
+      `select (select count(*)::int from catalog_product where status='ACTIVE' and offer_count>0) as products,
+              (select count(*)::int from shop where eligible) as shops,
+              (select count(*)::int from category where is_active) as categories`);
+  }
+
+  /** most clicked products of the last 7 days (needs counted clicks) */
+  popular(limit: number) {
+    return this.db.query(
+      `select ${CARD} from catalog_product cp
+       join (select catalog_product_id, count(*) as n from click_out where counted and created_at > now() - interval '7 days' group by 1) c
+         on c.catalog_product_id = cp.id
+       where cp.status = 'ACTIVE' and cp.offer_count > 0 order by c.n desc, cp.id desc limit $1`, [limit]);
+  }
+
+  cardsByIds(ids: number[]) {
+    return this.db.query(
+      `select cp.id, cp.slug, cp.title, cp.brand, cp.images->>0 as image, cp.offer_count, cp.price_min, cp.price_max, cp.in_stock, cp.specs, cp.category_id, cp.rating_avg, cp.rating_count
+       from catalog_product cp where cp.id = any($1::bigint[]) and cp.status = 'ACTIVE' and cp.offer_count > 0`, [ids]);
   }
 }

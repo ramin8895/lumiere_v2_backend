@@ -31,7 +31,9 @@ export class AdminController {
               (select count(*)::int from catalog_product where status='ACTIVE' and offer_count>0) as visible_products,
               (select count(*)::int from listing where not deleted and not hidden_by_seller and category_id is null) as unmapped_products,
               (select count(*)::int from source_category sc where not exists (select 1 from category_mapping m where m.source_category_id = sc.id)) as unmapped_categories,
-              (select count(*)::int from click_out where counted and created_at > now() - interval '7 days') as clicks_7d`);
+              (select count(*)::int from click_out where counted and created_at > now() - interval '7 days') as clicks_7d,
+              (select count(*)::int from app_user) as users,
+              (select count(*)::int from product_review where status = 'PENDING' and body is not null) as pending_reviews`);
     return row;
   }
 
@@ -58,7 +60,7 @@ export class AdminController {
   async listShops(@Query('unreviewed') unreviewed?: string) {
     const rows = await this.db.query<any>(
       `select id, source_id, slug, name, store_url, sync_enabled, tenant_active, subscription_active, blocked_by_admin, eligible,
-              displayable_count, first_eligible_at, reviewed_at, last_sync_at, last_sync_error, last_sync_error_at
+              displayable_count, user_rating_avg, user_rating_count, rating_avg, rating_count, first_eligible_at, reviewed_at, last_sync_at, last_sync_error, last_sync_error_at
        from shop ${unreviewed === 'true' ? 'where eligible and reviewed_at is null' : ''} order by eligible desc, displayable_count desc, id`);
     return rows.map((r) => ({ ...r, hiddenReasons: shopHiddenReasons(r, this.cfg.minShopProducts) }));
   }
