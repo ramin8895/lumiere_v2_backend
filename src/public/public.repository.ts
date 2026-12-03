@@ -115,7 +115,7 @@ export class PublicRepository {
     return this.db.query(
       `select l.id as listing_id, l.title, l.price, l.compare_at_price, l.available, l.stock, l.price_on_request, l.variants,
               s.id as shop_id, s.slug as shop_slug, s.name as shop_name, s.logo_url, s.city, s.shipping_hours, s.free_shipping_above,
-              s.rating_avg, s.rating_count
+              s.rating_avg, s.rating_count, s.user_rating_avg, s.user_rating_count
        from listing l join shop s on s.id = l.shop_id
        where l.catalog_product_id = $1 and l.product_ok and s.eligible
        order by l.available desc, l.price asc nulls last, l.id`, [catalogProductId]);
@@ -129,7 +129,7 @@ export class PublicRepository {
 
   async shopBySlug(slug: string) {
     return this.db.one<any>(
-      `select id, slug, name, logo_url, city, description, phone, show_phone, shipping_hours, free_shipping_above, rating_avg, rating_count, displayable_count
+      `select id, slug, name, logo_url, city, description, phone, show_phone, shipping_hours, free_shipping_above, rating_avg, rating_count, user_rating_avg, user_rating_count, displayable_count
        from shop where slug = $1 and eligible`, [slug]);
   }
 
@@ -182,7 +182,7 @@ export class PublicRepository {
 
   cardsByIds(ids: number[]) {
     return this.db.query(
-      `select cp.id, cp.slug, cp.title, cp.brand, cp.images->>0 as image, cp.offer_count, cp.price_min, cp.price_max, cp.in_stock, cp.specs, cp.category_id
+      `select cp.id, cp.slug, cp.title, cp.brand, cp.images->>0 as image, cp.offer_count, cp.price_min, cp.price_max, cp.in_stock, cp.specs, cp.category_id, cp.rating_avg, cp.rating_count
        from catalog_product cp where cp.id = any($1::bigint[]) and cp.status = 'ACTIVE' and cp.offer_count > 0`, [ids]);
   }
 }

@@ -72,12 +72,13 @@ export class PublicService {
       id: row.id, slug: row.slug, title: row.title, brand: row.brand, barcode: row.barcode, shortDesc: row.short_desc,
       images: row.images, specs: row.specs, updatedAt: row.updated_at,
       priceMin: row.price_min, priceMax: row.price_max, offerCount: row.offer_count, inStock: row.in_stock,
+      ratingAvg: row.rating_avg, ratingCount: row.rating_count,
       breadcrumb: crumbs.map((c) => ({ id: c.id, name: c.name, slug: c.slug })),
       offers: offers.map((o: any) => ({
         listingId: o.listing_id, title: o.title, price: o.price, compareAtPrice: o.compare_at_price, available: o.available,
         priceOnRequest: o.price_on_request,
         variants: (o.variants as any[]).map((v) => ({ id: v.id, name: v.name, price: v.price ?? o.price, inStock: v.stock > 0 })),
-        shop: { id: o.shop_id, slug: o.shop_slug, name: o.shop_name, logoUrl: o.logo_url, city: o.city, shippingHours: o.shipping_hours, freeShippingAbove: o.free_shipping_above, ratingAvg: o.rating_avg, ratingCount: o.rating_count },
+        shop: { id: o.shop_id, slug: o.shop_slug, name: o.shop_name, logoUrl: o.logo_url, city: o.city, shippingHours: o.shipping_hours, freeShippingAbove: o.free_shipping_above, ratingAvg: o.rating_avg, ratingCount: o.rating_count, userRatingAvg: o.user_rating_avg, userRatingCount: o.user_rating_count },
       })),
       similar,
       indexable: row.spec_count >= MIN_INDEXABLE_SPECS && row.images.length > 0,
@@ -131,7 +132,7 @@ export class PublicService {
       shop: {
         id: shop.id, slug: shop.slug, name: shop.name, logoUrl: shop.logo_url, city: shop.city, description: shop.description,
         phone: shop.show_phone ? shop.phone : null, shippingHours: shop.shipping_hours, freeShippingAbove: shop.free_shipping_above,
-        ratingAvg: shop.rating_avg, ratingCount: shop.rating_count, productCount: shop.displayable_count,
+        ratingAvg: shop.rating_avg, ratingCount: shop.rating_count, userRatingAvg: shop.user_rating_avg, userRatingCount: shop.user_rating_count, productCount: shop.displayable_count,
       },
       products, page, pageSize,
     };

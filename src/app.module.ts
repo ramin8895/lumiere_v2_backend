@@ -1,4 +1,12 @@
 import { Module } from '@nestjs/common';
+import { AccountController } from './accounts/account.controller';
+import { AccountService } from './accounts/account.service';
+import { AccountsRepository } from './accounts/accounts.repository';
+import { AdminAccountsController } from './accounts/admin-accounts.controller';
+import { AlertsService } from './accounts/alerts.service';
+import { AuthService } from './accounts/auth.service';
+import { SmsGateway } from './accounts/sms.gateway';
+import { UserGuard } from './accounts/user.guard';
 import { AdminController } from './admin/admin.controller';
 import { CategoriesRepository } from './catalog/categories.repository';
 import { CategoriesService } from './catalog/categories.service';
@@ -21,10 +29,11 @@ import { SyncService } from './sync/sync.service';
 
 @Module({
   imports: [DbModule],
-  controllers: [HealthController, PublicController, GoController, AdminController, SyncCompatController],
+  controllers: [HealthController, PublicController, GoController, AdminController, SyncCompatController, AccountController, AdminAccountsController],
   providers: [
     HmacGuard, FeedClient, SyncService, ShopsRepository, ListingsRepository, CategoriesRepository, MappingRepository,
     CategoriesService, PriceHistoryRepository, EligibilityRepository, PublicRepository, PublicService, GoService,
+    AccountsRepository, AuthService, AccountService, AlertsService, SmsGateway, UserGuard,
   ],
 })
 export class AppModule {}

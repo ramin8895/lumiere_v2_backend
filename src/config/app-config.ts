@@ -12,6 +12,8 @@ export interface AppConfig {
   syncIntervalMinutes: number;
   minShopProducts: number;
   hashSalt: string;
+  sessionDays: number;
+  otpTtlSeconds: number;
 }
 
 const bool = (v: string | undefined, d: boolean) => (v === undefined || v === '' ? d : ['1', 'true', 'yes'].includes(v.toLowerCase()));
@@ -35,6 +37,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     syncIntervalMinutes: Math.max(1, int(env.SYNC_INTERVAL_MINUTES, 15)),
     minShopProducts: Math.max(0, int(env.MIN_SHOP_PRODUCTS, 3)),
     hashSalt: env.HASH_SALT || '',
+    sessionDays: Math.max(1, int(env.SESSION_DAYS, 30)),
+    otpTtlSeconds: Math.max(60, int(env.OTP_TTL_SECONDS, 180)),
   };
   return cfg;
 }
