@@ -51,7 +51,7 @@ pm2 reload lumiere-web --update-env
 Check:
 - `https://lumiere.ir/` shows the public storefront.
 - `https://admin.lumiere.ir/` shows the admin shell without the public header/footer.
-- `https://lumiere.ir/__admin` does not expose the admin shell.
+- `https://lumiere.ir/admin-internal` does not expose the admin shell.
 - Admin responses carry `X-Robots-Tag: noindex, nofollow, noarchive`.
 
 ## Important security boundary
